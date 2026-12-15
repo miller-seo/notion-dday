@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notion Multi D-Day & Exam Info Widget</title>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --card-bg: #f7f7f5;
+      --tag-bg: rgba(55, 53, 47, 0.06);
+      --text-main: #37352f;
+      --text-sub: #787774;
+      --accent-primary: #e16259;
+      --accent-secondary: #2eaadc;
+      --divider: rgba(55, 53, 47, 0.09);
+      --border-color: rgba(55, 53, 47, 0.09);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #191919;
+        --card-bg: #202020;
+        --tag-bg: rgba(255, 255, 255, 0.07);
+        --text-main: #ffffffcf;
+        --text-sub: #9b9a97;
+        --accent-primary: #ff7369;
+        --accent-secondary: #529cca;
+        --divider: rgba(255, 255, 255, 0.09);
+        --border-color: rgba(255, 255, 255, 0.09);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 8px;
+    }
+
+    .widget {
+      width: 100%;
+      max-width: 390px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 6px 20px;
+    }
+
+    .dday-item {
+      padding: 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dday-item:not(:last-child) {
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .target-date {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .dday {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+      color: var(--accent-secondary);
+    }
+
+    .dday.urgent {
+      color: var(--accent-primary);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 11px;
+      color: var(--text-sub);
+      background-color: var(--tag-bg);
+      padding: 3px 7px;
+      border-radius: 5px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .badge.time {
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .dday-item.passed {
+      opacity: 0.45;
+    }
+
+    .dday-item.passed .dday {
+      color: var(--text-sub);
+      font-size: 16px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget" id="dday-list"></div>
+
+  <script>
+    // ==========================================
+    // 일정, 입실 시간, 준비물 수정은 아래 배열을 편집하세요.
+    const EVENTS = [
+      {
+        title: "재경관리사",
+        date: "2027-01-30",
+        entryTime: "13:30 입실 (14:00~16:30)",
+        items: ["신분증", "수험표", "컴퓨터용 사인펜", "일반 계산기"]
+      },
+      {
+        title: "ADsP",
+        date: "2027-02-27",
+        entryTime: "09:30 입실 (10:00~11:30)",
+        items: ["신분증", "수험표", "컴퓨터용 사인펜", "검정 볼펜(단답형)"]
+      },
+      {
+        title: "SQLD",
+        date: "2027-03-13",
+        entryTime: "09:30 입실 (10:00~11:30)",
+        items: ["신분증", "수험표", "컴퓨터용 사인펜", "검정 볼펜(단답형)"]
+      }
+    ];
+    // ==========================================
+
+    function renderDDays() {
+      const container = document.getElementById("dday-list");
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekDays = ["일", "월", "화", "수", "목", "금", "토"];
+
+      let nextUpcomingMarked = false;
+
+      const html = EVENTS.map((event) => {
+        const [year, month, day] = event.date.split("-").map(Number);
+        const target = new Date(year, month - 1, day);
+        const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+        const dayOfWeek = weekDays[target.getDay()];
+        const formattedDate = `${year}.${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")} (${dayOfWeek})`;
+
+        let ddayText = "";
+        let itemClass = "dday-item";
+        let ddayClass = "dday";
+
+        if (diffDays > 0) {
+          ddayText = `D-${diffDays}`;
+          if (!nextUpcomingMarked) {
+            ddayClass += " urgent";
+            nextUpcomingMarked = true;
+          }
+        } else if (diffDays === 0) {
+          ddayText = "D-DAY";
+          ddayClass += " urgent";
+          nextUpcomingMarked = true;
+        } else {
+          ddayText = `D+${Math.abs(diffDays)}`;
+          itemClass += " passed";
+        }
+
+        const itemBadges = event.items
+          .map((item) => `<span class="badge">${item}</span>`)
+          .join("");
+
+        return `
+          <div class="${itemClass}">
+            <div class="top-row">
+              <div class="info">
+                <div class="title">${event.title}</div>
+                <div class="target-date">${formattedDate}</div>
+              </div>
+              <div class="${ddayClass}">${ddayText}</div>
+            </div>
+            <div class="meta-row">
+              <span class="badge time">${event.entryTime}</span>
+              ${itemBadges}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = html;
+    }
+
+    renderDDays();
+    setInterval(renderDDays, 60 * 1000);
+  </script>
+</body>
+</html>
