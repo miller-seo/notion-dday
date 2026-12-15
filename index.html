@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Notion Multi D-Day & Exam Info Widget</title>
+  <title>Notion Horizontal Multi D-Day Widget</title>
   <style>
     :root {
       --bg-color: #ffffff;
@@ -13,8 +13,8 @@
       --text-sub: #787774;
       --accent-primary: #e16259;
       --accent-secondary: #2eaadc;
-      --divider: rgba(55, 53, 47, 0.09);
       --border-color: rgba(55, 53, 47, 0.09);
+      --urgent-border: rgba(225, 98, 89, 0.35);
     }
 
     @media (prefers-color-scheme: dark) {
@@ -26,8 +26,8 @@
         --text-sub: #9b9a97;
         --accent-primary: #ff7369;
         --accent-secondary: #529cca;
-        --divider: rgba(255, 255, 255, 0.09);
         --border-color: rgba(255, 255, 255, 0.09);
+        --urgent-border: rgba(255, 115, 105, 0.35);
       }
     }
 
@@ -48,31 +48,40 @@
       padding: 8px;
     }
 
-    .widget {
+    .widget-grid {
       width: 100%;
-      max-width: 390px;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .widget-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .dday-card {
       background-color: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 10px;
-      padding: 6px 20px;
-    }
-
-    .dday-item {
-      padding: 14px 0;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .dday-item:not(:last-child) {
-      border-bottom: 1px solid var(--divider);
+    .dday-card.urgent-card {
+      border-color: var(--urgent-border);
     }
 
     .top-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      align-items: flex-start;
+      gap: 8px;
     }
 
     .info {
@@ -93,11 +102,12 @@
     }
 
     .dday {
-      font-size: 21px;
+      font-size: 22px;
       font-weight: 800;
       letter-spacing: -0.03em;
       white-space: nowrap;
       color: var(--accent-secondary);
+      line-height: 1.1;
     }
 
     .dday.urgent {
@@ -126,11 +136,11 @@
       font-weight: 500;
     }
 
-    .dday-item.passed {
+    .dday-card.passed {
       opacity: 0.45;
     }
 
-    .dday-item.passed .dday {
+    .dday-card.passed .dday {
       color: var(--text-sub);
       font-size: 16px;
       font-weight: 600;
@@ -138,7 +148,7 @@
   </style>
 </head>
 <body>
-  <div class="widget" id="dday-list"></div>
+  <div class="widget-grid" id="dday-list"></div>
 
   <script>
     // ==========================================
@@ -181,22 +191,24 @@
         const formattedDate = `${year}.${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")} (${dayOfWeek})`;
 
         let ddayText = "";
-        let itemClass = "dday-item";
+        let cardClass = "dday-card";
         let ddayClass = "dday";
 
         if (diffDays > 0) {
           ddayText = `D-${diffDays}`;
           if (!nextUpcomingMarked) {
             ddayClass += " urgent";
+            cardClass += " urgent-card";
             nextUpcomingMarked = true;
           }
         } else if (diffDays === 0) {
           ddayText = "D-DAY";
           ddayClass += " urgent";
+          cardClass += " urgent-card";
           nextUpcomingMarked = true;
         } else {
           ddayText = `D+${Math.abs(diffDays)}`;
-          itemClass += " passed";
+          cardClass += " passed";
         }
 
         const itemBadges = event.items
@@ -204,7 +216,7 @@
           .join("");
 
         return `
-          <div class="${itemClass}">
+          <div class="${cardClass}">
             <div class="top-row">
               <div class="info">
                 <div class="title">${event.title}</div>
